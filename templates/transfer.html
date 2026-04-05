@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Transfer Money - Banking App</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #666;
+            font-weight: 500;
+        }
+        
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            color: #667eea;
+            text-decoration: none;
+        }
+        
+        .flash {
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        
+        .flash.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .flash.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .balance-info {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h2>💸 Transfer Money</h2>
+            
+            <div class="balance-info" id="balanceInfo">
+                Loading balance...
+            </div>
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="flash {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            <form action="/transfer" method="post" id="transferForm">
+                <div class="form-group">
+                    <label>Receiver's Username *</label>
+                    <input type="text" name="receiver" placeholder="Enter username" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Amount (₹) *</label>
+                    <input type="number" name="amount" placeholder="Enter amount" min="1" step="1" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Description (Optional)</label>
+                    <textarea name="description" rows="3" placeholder="What's this for?"></textarea>
+                </div>
+                
+                <button type="submit">Send Money</button>
+            </form>
+            
+            <a href="/dashboard" class="back-link">← Back to Dashboard</a>
+        </div>
+    </div>
+    
+    <script>
+        // Fetch and display current balance
+        async function loadBalance() {
+            try {
+                const response = await fetch('/api/balance');
+                const data = await response.json();
+                document.getElementById('balanceInfo').innerHTML = 
+                    `💰 Current Balance: ₹${data.balance.toLocaleString()}`;
+            } catch (error) {
+                document.getElementById('balanceInfo').innerHTML = 
+                    '⚠️ Unable to load balance';
+            }
+        }
+        
+        loadBalance();
+        
+        // Form validation
+        document.getElementById('transferForm').addEventListener('submit', function(e) {
+            const amount = parseInt(document.querySelector('input[name="amount"]').value);
+            const receiver = document.querySelector('input[name="receiver"]').value.trim();
+            
+            if (!receiver) {
+                e.preventDefault();
+                alert('Please enter receiver username');
+                return false;
+            }
+            
+            if (!amount || amount <= 0) {
+                e.preventDefault();
+                alert('Please enter a valid amount');
+                return false;
+            }
+            
+            if (amount > 100000) {
+                e.preventDefault();
+                alert('Maximum transfer amount is ₹100,000 per transaction');
+                return false;
+            }
+        });
+    </script>
+</body>
+</html>
